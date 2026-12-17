@@ -11,8 +11,9 @@ app.disable('x-powered-by');
 app.use(express.json({ limit: '80kb' }));
 app.use('/api/', rateLimit({ windowMs: 60_000, limit: 8, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: '요청이 너무 많아요. 잠시 후 다시 시도해 주세요.' } }));
 app.use(express.static(path.join(__dirname, 'public')));
-
-app.get('/api/health', (_req, res) => res.json({ ok: true, configured: Boolean(process.env.OPENAI_API_KEY) }));
+app.get('/', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
+});app.get('/api/health', (_req, res) => res.json({ ok: true, configured: Boolean(process.env.OPENAI_API_KEY) }));
 
 app.post('/api/analyze', async (req, res) => {
   const passage = typeof req.body?.passage === 'string' ? req.body.passage.trim() : '';
