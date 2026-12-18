@@ -35,10 +35,17 @@ function renderQuiz(targetId,questions){
   let correctIndex=ca.findIndex(x=>String(x.verdict||'').includes('정답'));
   if(correctIndex<0){const a=String(q.answer||''),circled=['①','②','③','④','⑤'].findIndex(x=>a.includes(x)),digit=a.match(/[1-5]/);correctIndex=circled>=0?circled:(digit?Number(digit[0])-1:-1)}
   const correct=index===correctIndex,answerText=correctIndex>=0?(q.choices||[])[correctIndex]:q.answer,feedback=$(targetId+'Feedback');
-  if(correct)feedback.innerHTML='<div class="quiz-feedback good"><b>정답입니다!</b><p>좋아요. 다음 문제로 넘어가세요.</p></div>';
-  else{const reasons=ca.map((x,i)=>'<p><b>'+esc((q.choices||[])[i]||'')+'</b> — '+esc(x.reason||x.verdict||'')+'</p>').join('');feedback.innerHTML='<div class="quiz-feedback bad"><b>아쉽지만 오답입니다.</b><p><b>정답: '+esc(answerText||'정답 정보 확인 필요')+'</b></p><p>'+esc(q.explanation||'정답 해설이 제공되지 않았습니다.')+'</p><div class="quiz-reasons">'+reasons+'</div></div>'}
+  if(correct){
+   feedback.innerHTML='<div class="quiz-feedback good"><b>정답입니다!</b><p>다음 문제로 이동합니다.</p></div>';
+   target.querySelectorAll('[data-choice]').forEach(b=>b.disabled=true);
+   setTimeout(()=>{current++;show()},700);
+   return;
+  }else{
+   const reasons=ca.map((x,i)=>'<p><b>'+esc((q.choices||[])[i]||'')+'</b> — '+esc(x.reason||x.verdict||'')+'</p>').join('');
+   feedback.innerHTML='<div class="quiz-feedback bad"><b>아쉽지만 오답입니다.</b><p><b>정답: '+esc(answerText||'정답 정보 확인 필요')+'</b></p><p>'+esc(q.explanation||'정답 해설이 제공되지 않았습니다.')+'</p><div class="quiz-reasons">'+reasons+'</div></div>';
+  }
   target.querySelectorAll('[data-choice]').forEach(b=>b.disabled=true);
-  const next=document.createElement('button');next.type='button';next.className='btn primary quiz-next';next.textContent=current===questions.length-1?'결과 확인':'다음 문제';next.addEventListener('click',()=>{current++;show()});feedback.appendChild(next);
+  const next=document.createElement('button');next.type='button';next.className='btn primary quiz-next';next.textContent='해설 확인 완료 · 다음 문제';next.addEventListener('click',()=>{current++;show()});feedback.appendChild(next);
  }
  show();
 }
