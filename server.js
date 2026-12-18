@@ -39,7 +39,7 @@ app.post('/api/analyze', async (req, res) => {
  "generated_question":{"type":"빈칸 추론/순서 배열/문장 삽입/주제·제목 중 가장 적절한 유형","question":"문제 발문","passage_or_blank":"필요한 지문 또는 빈칸 문맥","choices":["① ...","② ...","③ ...","④ ...","⑤ ..."],"answer":"정답 번호와 내용","explanation":"정답의 논리적 근거","choice_analysis":[{"choice":"선지","verdict":"정답/오답","reason":"근거를 들어 설명"}]},
  "transfer_tips":["이 지문에서 다음 독해에 적용할 전략 1","전략 2","전략 3"],
  "study_question":"이 지문을 제대로 이해했는지 확인하는 짧은 서술형 질문"
-}
+}`;
 
 분석 지침:
 - 문장별 논리 역할과 문장 간 관계를 구체적으로 추적한다. 단순히 접속사를 나열하지 않는다.
@@ -48,14 +48,15 @@ app.post('/api/analyze', async (req, res) => {
 - 오답 분석은 실제 선택지가 제공되지 않았음을 전제로, 이 지문에서 출제될 법한 대표 오답 함정을 가상 선지로 만들어 분석한다. 실제 기출 선지인 것처럼 말하지 않는다.
 - 생성 문제는 지문 내용을 바탕으로 정답이 하나로 명확하게 결정되도록 만든다. 선택지 다섯 개, 정답, 모든 선택지의 근거 있는 해설을 포함한다.
 - 지문이 특정 문제 유형에 적합하지 않으면 가장 적합한 유형을 선택한다.
-input: `다음 영어 지문을 분석해 주세요. 응답은 반드시 json 형식의 JSON 객체로 작성해 주세요. 지문 밖의 배경지식으로 내용을 단정하지 마세요.\n\n${passage}`,
+- 모든 배열은 최소 2개 이상, 최대 8개 정도로 알차게 구성한다. 핵심 정보가 없으면 빈 배열 또는 '해당 없음'을 쓴다.`;
+
 
   try {
     const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
     const response = await client.responses.create({
       model: process.env.OPENAI_MODEL || 'gpt-6-luna',
       instructions,
-      input: `다음 영어 지문을 분석해 주세요. 지문 밖의 배경지식으로 내용을 단정하지 마세요.\n\n${passage}`,
+      input: `다음 영어 지문을 분석해 주세요. 응답은 반드시 json 형식의 JSON 객체로 작성해 주세요. 지문 밖의 배경지식으로 내용을 단정하지 마세요.\n\n${passage}`,
       text: { format: { type: 'json_object' } },
       max_output_tokens: 6500
     });
