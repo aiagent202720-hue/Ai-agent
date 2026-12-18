@@ -11,7 +11,7 @@
 <section class="hero"><div class="eyebrow">KOREAN CSAT · ADVANCED READING</div><h2>읽는 것을 넘어,<br><span style="color:var(--mint)">논리를 이해하다.</span></h2><p>영어 지문 하나만 입력하세요. AI가 숨은 의미부터 논리 구조, 오답 함정, 새로운 수능형 문제까지 분석합니다.</p></section>
 <section class="layout"><div class="panel"><h3>01 / PASSAGE INPUT</h3><p class="sub">영어 지문 전체를 붙여넣으면 됩니다. 별도의 질문이나 선택지는 필요하지 않아요.</p><textarea id="passage" placeholder="Paste your English passage here...&#10;&#10;예시: Although technology has made communication faster, it has not necessarily made people better at understanding one another. ..."></textarea><div class="actions"><button class="btn primary" id="analyze">✦ AI 심층 분석 시작</button><button class="btn secondary" id="sample">예시 지문</button><button class="btn secondary" id="clear">초기화</button></div><div class="hint">분석에는 실제 AI API가 사용됩니다. 지문 길이 최대 12,000자.</div><div class="loading" id="loading"><span class="spinner"></span><b>AI가 문장 사이의 논리와 숨은 의미를 추론하고 있어요.</b><div class="hint">분석 결과를 구성하는 중입니다. 잠시 기다려 주세요.</div></div><div class="error" id="error"></div></div>
 <aside class="side"><div class="mini"><div class="num">01</div><b>의미 추론</b><p>필자의 의도, 숨은 전제, 문장 사이의 논리적 연결을 분석합니다.</p></div><div class="mini"><div class="num">02</div><b>오답 함정 분석</b><p>과장·왜곡·범위 확대 등 수능형 오답 패턴을 근거와 함께 짚습니다.</p></div><div class="mini"><div class="num">03</div><b>맞춤 문제 추천</b><p>분석한 지문으로 새로운 수능형 5지선다 문제를 생성합니다.</p></div></aside></section>
-<section id="results"><div class="result-head"><h2>AI Analysis Report</h2><span class="pill">DEEP CONTEXT REPORT</span></div><div class="result-grid" id="resultGrid"></div></section>
+<section id="results"><div class="result-head"><h2>AI Analysis Report</h2><span class="pill">DEEP CONTEXT REPORT</span></div><div class="actions" style="margin:0 0 16px"><button class="btn primary" id="similar">✦ 이 지문과 유사한 새 지문 + 수능형 5문제 만들기</button></div><div class="loading" id="similarLoading"><span class="spinner"></span><b>원본의 주제와 논리 구조를 분석해 새 지문과 문제를 만들고 있어요.</b></div><div class="error" id="similarError"></div><div id="similarResult" style="display:none;margin:0 0 22px"></div><div class="result-grid" id="resultGrid"></div></section>
 <div class="foot">CONTEXT ANALYSIS · AI-POWERED ENGLISH READING<br>AI 분석은 학습 보조 자료이며, 최종 해석은 지문 근거와 함께 확인하세요.</div>
 </main>
 <script>
@@ -34,5 +34,26 @@ const q=a.generated_question||{};const choices=arr(q.choices);const ca=arr(q.cho
 html+=card('실전 전이 전략',arr(a.transfer_tips).map((x,i)=>item('전략 '+(i+1),x)).join('')+kv('이해도 확인 질문',a.study_question||''),true);
 $('resultGrid').innerHTML=html;$('results').style.display='block';$('results').scrollIntoView({behavior:'smooth',block:'start'});}
 $('analyze').onclick=async()=>{const passage=$('passage').value.trim();$('error').style.display='none';if(!passage){$('error').textContent='먼저 영어 지문을 입력해 주세요.';$('error').style.display='block';return} $('analyze').disabled=true;$('loading').style.display='block';$('results').style.display='none';try{const r=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({passage})});const data=await r.json();if(!r.ok)throw new Error(data.error||'분석에 실패했습니다.');render(data.analysis)}catch(e){$('error').textContent=e.message+'\n서버의 API 키 설정과 배포 로그를 확인해 주세요.';$('error').style.display='block'}finally{$('analyze').disabled=false;$('loading').style.display='none'}};
+
+$('similar').onclick=async()=>{
+ const passage=$('passage').value.trim();
+ if(!passage){$('similarError').textContent='먼저 원본 지문을 입력해 주세요.';$('similarError').style.display='block';return}
+ $('similar').disabled=true;$('similarLoading').style.display='block';$('similarError').style.display='none';$('similarResult').style.display='none';
+ try{
+  const r=await fetch('/api/similar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({passage})});
+  const data=await r.json();if(!r.ok)throw new Error(data.error||'유사 지문 생성에 실패했습니다.');
+  const x=data.result;let out='';
+  out+='<article class="result-card wide"><h3><span class="ico">✦</span>새로운 유사 지문 · '+esc(x.title||'Advanced Reading Passage')+'</h3><p class="sub">'+esc(x.similarity_note||'원본과 주제 및 논리 전개가 유사한 독창적 지문입니다.')+'</p><p class="lead" style="white-space:pre-wrap">'+esc(x.passage)+'</p><div class="item"><strong>한국어 해석</strong><p>'+esc(x.passage_translation||'')+'</p></div></article>';
+  arr(x.questions).forEach((q,i)=>{
+   const opts=arr(q.choices), analyses=arr(q.choice_analysis);
+   out+='<article class="result-card wide"><h3><span class="ico">0'+(i+1)+'</span>'+esc(q.type||'수능형 문제')+'</h3><p class="lead">'+esc(q.question||'')+'</p><div class="choices">'+opts.map((c,j)=>{const a=analyses[j]||{};const correct=String(q.answer||'').includes(String(j+1))||String(a.verdict||'').includes('정답');return '<div class="choice '+(correct?'correct':'')+'">'+esc(c)+'<small>'+esc(a.verdict||'')+' '+esc(a.reason||'')+'</small></div>'}).join('')+'</div>'+kv('정답',q.answer)+kv('정답 해설',q.explanation)+'</article>';
+  });
+  if(arr(x.vocabulary).length)out+='<article class="result-card"><h3>핵심 어휘</h3>'+arr(x.vocabulary).map(v=>item(v.word,v.meaning,v.evidence)).join('')+'</article>';
+  out+='<article class="result-card wide"><h3>실전 독해 전략</h3><p class="lead">'+esc(x.strategy||'')+'</p></article>';
+  $('similarResult').innerHTML='<div class="result-grid">'+out+'</div>';$('similarResult').style.display='block';$('similarResult').scrollIntoView({behavior:'smooth',block:'start'});
+ }catch(e){$('similarError').textContent=e.message+'\n서버 API 설정을 확인해 주세요.';$('similarError').style.display='block'}
+ finally{$('similar').disabled=false;$('similarLoading').style.display='none'}
+};
+
 fetch('/api/health').then(r=>r.json()).then(d=>{if(d.configured){$('status').innerHTML='<i style="background:#55e0cb"></i>AI 서버 준비됨'}else{$('status').innerHTML='<i></i>API 키 설정 필요'}}).catch(()=>$('status').innerHTML='<i></i>서버 연결 필요');
 </script></body></html>
