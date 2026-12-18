@@ -74,5 +74,39 @@ app.post('/api/analyze', async (req, res) => {
   }
 });
 
+
+app.post('/api/similar', async (req, res) => {
+  const passage = typeof req.body?.passage === 'string' ? req.body.passage.trim() : '';
+  if (!passage) return res.status(400).json({ error: '먼저 원본 영어 지문을 입력해 주세요.' });
+  if (passage.length < 35) return res.status(400).json({ error: '원본 지문이 너무 짧아요.' });
+  if (passage.length > 12000) return res.status(413).json({ error: '지문이 너무 깁니다. 12,000자 이내로 입력해 주세요.' });
+  if (!process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY.includes('여기에_')) return res.status(503).json({ error: '서버 환경변수 OPENAI_API_KEY를 확인해 주세요.' });
+  const instructions = `당신은 한국 수능 영어 고난도 독해 문항을 설계하는 전문 출제자다.
+사용자가 준 원본 지문을 분석한 뒤, 원본과 주제·핵심 개념·논리 전개 방식·난이도가 유사하지만 문장과 사례는 독창적인 새 영어 지문을 만든다. 원문 문장을 복사하거나 단어만 바꾸지 않는다.
+새 지문은 고2 상위권~고3 수준의 자연스러운 학술·비문학 영어로 약 220~320단어를 목표로 한다. 새 지문 자체만 읽어도 논리가 완결되어야 한다.
+새 지문만을 근거로 수능형 5지선다 문제 5개를 만든다. 유형은 주제/요지, 빈칸 추론, 내용 추론, 어휘 의미, 문장 순서 또는 삽입 중 적절히 선택한다. 각 문항은 선택지 다섯 개, 정답 번호, 정답 해설, 모든 선지 해설을 제공한다. 오답은 매력적이지만 지문 근거와 어긋나게 설계한다.
+모든 해설은 한국어로, 새 지문의 근거 구절을 인용한다. 출력은 반드시 유효한 JSON 객체 하나만 작성한다.
+스키마: {"title":"한국어 제목","similarity_note":"원본과 공유하는 주제·논리 구조","passage":"새 영어 지문","passage_translation":"자연스러운 한국어 번역","questions":[{"type":"문제 유형","question":"발문","choices":["① ...","② ...","③ ...","④ ...","⑤ ..."],"answer":"정답 번호","explanation":"정답의 논리와 근거","choice_analysis":[{"choice":"선지","verdict":"정답 또는 오답","reason":"근거를 든 해설"}]}],"vocabulary":[{"word":"표현","meaning":"문맥상 의미","evidence":"지문 속 근거"}],"strategy":"독해 전략"}
+문항은 정확히 5개, 각 선택지는 정확히 5개다. 원본을 베끼지 말고 독립된 새 글을 작성한다.`;
+  try {
+    const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+    const response = await client.responses.create({
+      model: process.env.OPENAI_MODEL || 'gpt-6-luna',
+      instructions,
+      input: `원본과 유사한 새 지문을 독창적으로 작성하고, 그 새 지문만을 근거로 5문항의 수능형 문제 세트를 만들어 주세요. 결과는 반드시 json 객체로 출력하세요.\n\n[원본 지문]\n${passage}`,
+      text: { format: { type: 'json_object' } },
+      max_output_tokens: 7500
+    });
+    if (!response.output_text) throw new Error('AI가 유사 지문 결과를 반환하지 않았습니다.');
+    let result;
+    try { result = JSON.parse(response.output_text); } catch { throw new Error('AI 응답을 문제 세트로 변환하지 못했습니다. 다시 시도해 주세요.'); }
+    if (!result.passage || !Array.isArray(result.questions) || result.questions.length < 1) throw new Error('AI 결과에 새 지문 또는 문제 목록이 없습니다.');
+    res.json({ result });
+  } catch (error) {
+    console.error('Similar passage error:', error?.message || error);
+    res.status(500).json({ error: error?.message || '유사 지문 생성 중 오류가 발생했습니다.' });
+  }
+});
+
 const port = Number(process.env.PORT || 3000);
 app.listen(port, '0.0.0.0', () => console.log(`Context Analysis running on port ${port}`));
