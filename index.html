@@ -49,7 +49,8 @@ function renderQuiz(targetId,questions){
  }
  show();
 }
-\nfunction render(a){const o=a.overview||{},inf=a.inference||{};let html='';
+
+function render(a){const o=a.overview||{},inf=a.inference||{};let html='';
 html+=card('핵심 요약',`<div class="lead">${esc(o.one_line||'')}</div>${kv('글의 소재',o.topic)}${kv('핵심 주장',o.thesis)}${kv('글의 목적',o.purpose)}${kv('난이도',o.difficulty)}${kv('추론 신뢰도',o.confidence)}`);
 html+=card('의미 추론 엔진',kv('숨은 의미',inf.implicit_meaning)+kv('필자의 관점',inf.author_stance)+kv('숨은 전제',inf.assumptions)+kv('핵심 대조',inf.key_contrast));
 html+=card('논리 구조 지도',arr(a.logic_map).map(x=>item(`${x.step||''}. ${x.role||''} — ${x.relation||''}`,x.summary,x.evidence)).join('')||'분석 정보 없음',true);
